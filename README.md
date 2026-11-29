@@ -2,6 +2,8 @@
 
 **Demo interactiva en vivo:** [amurlaniakea.github.io/qubit-geometric-lab](https://amurlaniakea.github.io/qubit-geometric-lab/)
 
+![Vista previa de Qubit-Geometric-Lab](assets/preview.png)
+
 Laboratorio web interactivo (0 dependencias externas) para explorar estados de un qubit en la Esfera de Bloch y estados de dos qubits mediante matrices de densidad, traza parcial, entropía de Von Neumann y el parámetro CHSH de Bell.
 
 ## Qué muestra la simulación
