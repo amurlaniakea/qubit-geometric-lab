@@ -17,6 +17,8 @@ Simulación numérica didáctica en JS puro para estados puros y mixtos de hasta
 
 Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 o posterior (AGPL-3.0-or-later)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
 
-## Licencia
+## 📧 Contacto
 
-Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 o posterior (AGPL-3.0-or-later)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+- **Autor**: Pedro Sordo Martínez
+- **e-mail**: amurlaniakea@gmail.com
+- **Hugging Face**: [MagoPredator](https://huggingface.co/MagoPredator)
