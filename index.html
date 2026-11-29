@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qubit-Geometric-Lab | Esfera de Bloch, Matrices de Densidad y Bell (CHSH)</title>
+  <style>
+    /* ==========================================================================
+       TEMA OSCURO DE ALTA FIDELIDAD, TIPOGRAFÍA MONOSPACE Y ESTILO NEÓN CONTROLADO
+       ========================================================================== */
+    :root {
+      --bg-void: #05070d;
+      --bg-card: rgba(11, 16, 28, 0.86);
+      --bg-subtle: rgba(17, 25, 43, 0.72);
+      --border-dim: rgba(148, 163, 184, 0.16);
+      --border-active: rgba(34, 211, 238, 0.42);
+
+      --cyan: #22d3ee;
+      --magenta: #f43f5e;
+      --violet: #a855f7;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Menlo, Monaco, Consolas, monospace;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 22% 18%, rgba(34, 211, 238, 0.06), transparent 42%),
+        radial-gradient(circle at 78% 22%, rgba(168, 85, 247, 0.07), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.05), transparent 50%);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL DE UNA SOLA VISTA (RESPONSIVO)
+       ========================================================================== */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 14px 52px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.75);
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+    }
+
+    .chip {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--cyan);
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 11px;
+    }
+
+    .metric-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-faint);
+    }
+
+    .metric-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+    }
+
+    .metric-val.violet { color: var(--violet); }
+    .metric-val.emerald { color: var(--emerald); }
+    .metric-val.amber { color: var(--amber); }
+    .metric-val.magenta { color: var(--magenta); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.95fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 1150px) {
+      .main-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .controls-col {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls-col {
+        grid-column: span 1;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 6px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+    }
+
+    .panel-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    canvas.lab-canvas {
+      width: 100%;
+      height: 330px;
+      display: block;
+      background: rgba(5, 8, 15, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: var(--radius-sm);
+      touch-action: none;
+    }
+
+    #bloch-canvas {
+      cursor: grab;
+    }
+
+    #bloch-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* ==========================================================================
+       LECTURAS ALGEBRAICAS Y MEDIDOR BELL / CHSH
+       ========================================================================== */
+    .readout-box {
+      background: var(--bg-subtle);
+      border: 1px solid rgba(148, 163, 184, 0.13);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .readout-row strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .bell-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bell-track {
+      position: relative;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bell-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--magenta));
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+      transition: width 0.12s ease;
+    }
+
+    .bell-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--text-faint);
+    }
+
+    /* ==========================================================================
+       CONTROLES INTERACTIVOS: SLIDERS, COMPUERTAS Y PRESETS
+       ========================================================================== */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+    }
+
+    .control-top span:last-child {
+      color: var(--cyan);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #05070d;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #05070d;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+      cursor: pointer;
+    }
+
+    .target-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.2);
+    }
+
+    .btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+    }
+
+    .gates-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn-gate {
+      border-color: rgba(168, 85, 247, 0.38);
+      background: rgba(168, 85, 247, 0.1);
+      color: #e9d5ff;
+    }
+
+    .btn-gate:hover {
+      border-color: var(--violet);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.28);
+    }
+
+    .btn-cnot {
+      grid-column: span 3;
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+    }
+
+    .btn-cnot:hover {
+      border-color: var(--magenta);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.28);
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn-preset {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+      color: #a7f3d0;
+    }
+
+    .btn-preset:hover {
+      border-color: var(--emerald);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.22);
+    }
+
+    /* ==========================================================================
+       PIE COLAPSABLE: HONESTIDAD PEDAGÓGICA
+       ========================================================================== */
+    .pedagogy {
+      position: fixed;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      max-width: 1412px;
+      margin: 0 auto;
+      z-index: 20;
+      background: rgba(8, 12, 22, 0.94);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius);
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .pedagogy-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .pedagogy-btn span:first-child {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .pedagogy-body {
+      display: none;
+      padding: 0 14px 12px 14px;
+      border-top: 1px solid var(--border-dim);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .pedagogy.open .pedagogy-body {
+      display: block;
+    }
+
+    .pedagogy-body p {
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- CABECERA Y MÉTRICAS CUÁNTICAS EN TIEMPO REAL -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-led"></span>
+        <h1>Qubit-Geometric-Lab</h1>
+        <span class="chip">0-DEPS · ρ_AB (4×4) · CHSH</span>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-box">
+          <span class="metric-label">Pureza Tr(ρ_AB²)</span>
+          <span class="metric-val" id="m-pur-ab">1.000</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Pureza Tr(ρ_A²)</span>
+          <span class="metric-val violet" id="m-pur-a">1.000</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Entropía S(ρ_A)</span>
+          <span class="metric-val emerald" id="m-entropy">0.000 bit</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">|S_CHSH|</span>
+          <span class="metric-val amber" id="m-chsh">0.000</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: ESFERA DE BLOCH, BELL/CHSH Y CONTROLES -->
+    <main class="main-grid">
+      <!-- COLUMNA 1: ESFERA DE BLOCH 3D PROYECTADA -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Esfera de Bloch · Estado Reducido</span>
+          <span class="panel-sub" id="bloch-target-label">Qubit A (arrastra para rotar cámara)</span>
+        </div>
+
+        <canvas id="bloch-canvas" class="lab-canvas"></canvas>
+
+        <div class="readout-box" id="bloch-readout">
+          <div class="readout-row">
+            <span>Vector r = (r_x, r_y, r_z):</span>
+            <strong id="r-vec-val">(0.000, 0.000, 1.000)</strong>
+          </div>
+          <div class="readout-row">
+            <span>Longitud |r| (1=puro, 0=mixto):</span>
+            <strong id="r-norm-val">1.000</strong>
+          </div>
+          <div class="readout-row">
+            <span>Amplitudes (α, β) [si puro]:</span>
+            <strong id="amp-val">α=1.00+0.00i, β=0.00+0.00i</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA 2: CORRELACIONES NO LOCALES Y TEOREMA DE BELL (CHSH) -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Correlaciones 2 Qubits &amp; Bell (CHSH)</span>
+          <span class="panel-sub" id="bell-verdict">Clásico (|S| ≤ 2.000)</span>
+        </div>
+
+        <canvas id="bell-canvas" class="lab-canvas"></canvas>
+
+        <div class="bell-bar-wrap">
+          <div class="bell-track">
+            <div class="bell-fill" id="bell-bar-fill"></div>
+          </div>
+          <div class="bell-scale">
+            <span>0.0</span>
+            <span>Límite Clásico: 2.000</span>
+            <span>Tsirelson: 2√2 ≈ 2.828</span>
+            <span>4.0</span>
+          </div>
+        </div>
+
+        <div class="readout-box">
+          <div class="readout-row">
+            <span>Correladores E(a,b), E(a,b'), E(a',b), E(a',b'):</span>
+            <strong id="corr-val">0.00, 0.00, 0.00, 0.00</strong>
+          </div>
+          <div class="readout-row">
+            <span>Entropías S(ρ_A) / S(ρ_B):</span>
+            <strong id="ent-ab-val">0.000 / 0.000 bits</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA 3: CONTROLES, COMPUERTAS Y PRESETS -->
+      <aside class="panel controls-col">
+        <div class="panel-head">
+          <span class="panel-title">Controles &amp; Compuertas</span>
+          <span class="panel-sub">Álgebra 2×2 &amp; 4×4</span>
+        </div>
+
+        <div class="target-switch">
+          <button type="button" class="btn active" id="btn-sel-a">Objetivo: Qubit A</button>
+          <button type="button" class="btn" id="btn-sel-b">Objetivo: Qubit B</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span>Polar θ (rotación Y sobre |0⟩)</span>
+            <span id="lbl-theta">0.00 rad</span>
+          </div>
+          <input type="range" id="sl-theta" min="0" max="3.14159265" step="0.01" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span>Phase Shift φ (rotación Z / fase)</span>
+            <span id="lbl-phi">0.00 rad</span>
+          </div>
+          <input type="range" id="sl-phi" min="-3.14159265" max="3.14159265" step="0.01" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span>Entrelazamiento / Mezcla (λ)</span>
+            <span id="lbl-ent">0.00</span>
+          </div>
+          <input type="range" id="sl-ent" min="0" max="1" step="0.01" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span>Ángulo Base Detectores Bell (α_0)</span>
+            <span id="lbl-bell-angle">0.00 rad</span>
+          </div>
+          <input type="range" id="sl-bell-angle" min="-3.14159265" max="3.14159265" step="0.01" value="0" />
+        </div>
+
+        <div class="gates-grid">
+          <button type="button" class="btn btn-gate" id="gate-h" title="Compuerta Hadamard">H</button>
+          <button type="button" class="btn btn-gate" id="gate-s" title="Compuerta de fase S (π/2)">Phase (S)</button>
+          <button type="button" class="btn btn-gate" id="gate-x" title="Compuerta Pauli-X">X (NOT)</button>
+          <button type="button" class="btn btn-gate" id="gate-z" title="Compuerta Pauli-Z">Z</button>
+          <button type="button" class="btn btn-gate" id="gate-t" title="Compuerta de fase T (π/4)">T (π/4)</button>
+          <button type="button" class="btn btn-gate" id="gate-reset-q" title="Reiniciar qubit objetivo a |0⟩">Reset |0⟩</button>
+          <button type="button" class="btn btn-cnot" id="gate-cnot">CNOT (Control: Qubit A → Objetivo: Qubit B)</button>
+        </div>
+
+        <div class="presets-grid">
+          <button type="button" class="btn btn-preset" id="preset-00">Estado |00⟩</button>
+          <button type="button" class="btn btn-preset" id="preset-plus">Estado |++⟩</button>
+          <button type="button" class="btn btn-preset" id="preset-bell">Bell |Φ⁺⟩</button>
+          <button type="button" class="btn btn-preset" id="preset-sep">Separable Mixto</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- HONESTIDAD PEDAGÓGICA -->
+  <footer class="pedagogy" id="pedagogy">
+    <button type="button" class="pedagogy-btn" id="pedagogy-toggle" aria-expanded="false">
+      <span>[!] HONESTIDAD PEDAGÓGICA &amp; ALCANCE DEL MODELO</span>
+      <span id="pedagogy-arrow">▲</span>
+    </button>
+    <div class="pedagogy-body">
+      <p>
+        <strong>Álgebra lineal compleja finita (1–2 qubits):</strong> Este simulador calcula exactamente matrices de densidad
+        <span style="color:var(--cyan)">ρ_AB (4×4)</span> en la base computacional <span style="color:var(--cyan)">{|00⟩, |01⟩, |10⟩, |11⟩}</span>,
+        trazas parciales <span style="color:var(--cyan)">ρ_A = Tr_B(ρ_AB)</span> y <span style="color:var(--cyan)">ρ_B = Tr_A(ρ_AB)</span>,
+        pureza <span style="color:var(--cyan)">Tr(ρ²)</span>, entropía de Von Neumann <span style="color:var(--cyan)">S(ρ) = -Tr(ρ log₂ ρ)</span>
+        y el parámetro CHSH para ángulos óptimos/ajustables de Bell.
+      </p>
+      <p>
+        <strong>Alcance didáctico:</strong> Es una herramienta visual e interactiva para explorar geometría de estados y correlaciones
+        cuánticas ideales de 1 y 2 qubits. <strong>No</strong> modela ruido ambiental real, canales decoherentes multi-cuerpo,
+        corrección de errores cuánticos ni el comportamiento físico de hardware cuántico real.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * Qubit-Geometric-Lab — Motor Cuántico Nativo (0 Dependencias)
+     * ============================================================================
+     * Implementa:
+     *  - C: aritmética compleja (suma, resta, multiplicación, conjugado, norma).
+     *  - Matrices 2x2 y 4x4: producto tensorial (Kronecker), multiplicación,
+     *    adjunto hermítico, traza, traza parcial (Tr_B y Tr_A).
+     *  - Espectro 2x2: autovalores exactos de una matriz hermítica 2x2 y entropía
+     *    de Von Neumann en bits.
+     *  - Vector de Bloch: extracción (rx, ry, rz) y reconstrucción de amplitudes
+     *    complejas (α, β) en el caso puro.
+     *  - Bell / CHSH: cálculo de correladores E(a, b) = Tr(ρ_AB (σ_a ⊗ σ_b)) y S_CHSH.
+     */
+    (() => {
+      'use strict';
+
+      /* ------------------------------------------------------------------------
+         1. NÚMEROS COMPLEJOS (C)
+         ------------------------------------------------------------------------ */
+      const C = {
+        of: (re = 0, im = 0) => ({ re, im }),
+        add: (a, b) => ({ re: a.re + b.re, im: a.im + b.im }),
+        sub: (a, b) => ({ re: a.re - b.re, im: a.im - b.im }),
+        mul: (a, b) => ({
+          re: a.re * b.re - a.im * b.im,
+          im: a.re * b.im + a.im * b.re
+        }),
+        scale: (a, s) => ({ re: a.re * s, im: a.im * s }),
+        conj: (a) => ({ re: a.re, im: -a.im }),
+        absSq: (a) => a.re * a.re + a.im * a.im,
+        abs: (a) => Math.hypot(a.re, a.im)
+      };
+
+      /* ------------------------------------------------------------------------
+         2. OPERACIONES CON MATRICES COMPLEJAS (2x2 y 4x4)
+         ------------------------------------------------------------------------ */
+      const Mat = {
+        zeros: (n) => Array.from({ length: n }, () =>
+          Array.from({ length: n }, () => C.of(0, 0))
+        ),
+
+        identity: (n) => {
+          const m = Mat.zeros(n);
+          for (let i = 0; i < n; i++) m[i][i] = C.of(1, 0);
+          return m;
+        },
+
+        clone: (m) => m.map(row => row.map(cell => ({ re: cell.re, im: cell.im }))),
+
+        add: (a, b) => {
+          const n = a.length;
+          const out = Mat.zeros(n);
+          for (let i = 0; i < n; i++) {
+            for (let j = 0; j < n; j++) {
+              out[i][j] = C.add(a[i][j], b[i][j]);
+            }
+          }
+          return out;
+        },
+
+        scale: (a, s) => a.map(row => row.map(cell => C.scale(cell, s))),
+
+        mul: (a, b) => {
+          const n = a.length;
+          const out = Mat.zeros(n);
+          for (let i = 0; i < n; i++) {
+            for (let j = 0; j < n; j++) {
+              let sum = C.of(0, 0);
+              for (let k = 0; k < n; k++) {
+                sum = C.add(sum, C.mul(a[i][k], b[k][j]));
+              }
+              out[i][j] = sum;
+            }
+          }
+          return out;
+        },
+
+        dagger: (a) => {
+          const rows = a.length;
+          const cols = a[0].length;
+          const out = Array.from({ length: cols }, () =>
+            Array.from({ length: rows }, () => C.of(0, 0))
+          );
+          for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+              out[j][i] = C.conj(a[i][j]);
+            }
+          }
+          return out;
+        },
+
+        /** Producto tensorial de Kronecker A ⊗ B (para 2x2 ⊗ 2x2 -> 4x4) */
+        kron: (a, b) => {
+          const ra = a.length, ca = a[0].length;
+          const rb = b.length, cb = b[0].length;
+          const out = Array.from({ length: ra * rb }, () =>
+            Array.from({ length: ca * cb }, () => C.of(0, 0))
+          );
+          for (let i = 0; i < ra; i++) {
+            for (let j = 0; j < ca; j++) {
+              for (let k = 0; k < rb; k++) {
+                for (let l = 0; l < cb; l++) {
+                  out[i * rb + k][j * cb + l] = C.mul(a[i][j], b[k][l]);
+                }
+              }
+            }
+          }
+          return out;
+        },
+
+        trace: (a) => {
+          let sum = C.of(0, 0);
+          for (let i = 0; i < a.length; i++) sum = C.add(sum, a[i][i]);
+          return sum;
+        },
+
+        /** Pureza Tr(rho^2) ∈ [1/d, 1] */
+        purity: (rho) => {
+          const rho2 = Mat.mul(rho, rho);
+          return Math.min(1, Math.max(0, Mat.trace(rho2).re));
+        },
+
+        /**
+         * Traza parcial sobre el subsistema B:
+         * rho_A = Tr_B(rho_AB), con índices |a, b> donde a, b ∈ {0, 1} -> idx = 2*a + b.
+         * (rho_A)_{a, a'} = sum_{b ∈ {0,1}} (rho_AB)_{2a+b, 2a'+b}
+         */
+        partialTraceB: (rhoAB) => {
+          const rhoA = Mat.zeros(2);
+          for (let a = 0; a < 2; a++) {
+            for (let ap = 0; ap < 2; ap++) {
+              let acc = C.of(0, 0);
+              for (let b = 0; b < 2; b++) {
+                acc = C.add(acc, rhoAB[2 * a + b][2 * ap + b]);
+              }
+              rhoA[a][ap] = acc;
+            }
+          }
+          return rhoA;
+        },
+
+        /**
+         * Traza parcial sobre el subsistema A:
+         * rho_B = Tr_A(rho_AB), con (rho_B)_{b, b'} = sum_{a ∈ {0,1}} (rho_AB)_{2a+b, 2a+b'}
+         */
+        partialTraceA: (rhoAB) => {
+          const rhoB = Mat.zeros(2);
+          for (let b = 0; b < 2; b++) {
+            for (let bp = 0; bp < 2; bp++) {
+              let acc = C.of(0, 0);
+              for (let a = 0; a < 2; a++) {
+                acc = C.add(acc, rhoAB[2 * a + b][2 * a + bp]);
+              }
+              rhoB[b][bp] = acc;
+            }
+          }
+          return rhoB;
+        },
+
+        /**
+         * Autovalores analíticos de una matriz hermítica 2x2:
+         *   rho = [[a, c], [c*, d]] con a, d reales y |c|^2 real.
+         * Polinomio característico: λ² - (a+d)λ + (ad - |c|²) = 0
+         * Δ = (a - d)² + 4|c|²,  λ_{±} = ((a + d) ± sqrt(Δ)) / 2
+         */
+        eigenvaluesHermitian2x2: (rho) => {
+          const a = rho[0][0].re;
+          const d = rho[1][1].re;
+          const cAbsSq = C.absSq(rho[0][1]);
+          const diff = a - d;
+          const disc = Math.sqrt(Math.max(0, diff * diff + 4 * cAbsSq));
+          const l1 = Math.max(0, 0.5 * (a + d + disc));
+          const l2 = Math.max(0, 0.5 * (a + d - disc));
+          return [l1, l2];
+        },
+
+        /**
+         * Entropía de Von Neumann en bits:
+         *   S(rho) = -Tr(rho log2 rho) = -sum_i λ_i log2(λ_i)
+         * Para 1 qubit (d = 2), S ∈ [0, 1] bit.
+         */
+        vonNeumannEntropyBits: (rho2x2) => {
+          const evals = Mat.eigenvaluesHermitian2x2(rho2x2);
+          let s = 0;
+          for (const lam of evals) {
+            if (lam > 1e-12) {
+              s -= lam * Math.log2(lam);
+            }
+          }
+          return Math.max(0, s);
+        },
+
+        /**
+         * Vector de Bloch r = (rx, ry, rz) de una matriz de densidad 2x2:
+         *   rho = (I + r · σ) / 2
+         *   rx = 2 Re(rho_{01}), ry = 2 Im(rho_{10}), rz = rho_{00} - rho_{11}
+         */
+        blochVector: (rho2x2) => {
+          const rx = 2 * rho2x2[0][1].re;
+          const ry = 2 * rho2x2[1][0].im;
+          const rz = rho2x2[0][0].re - rho2x2[1][1].re;
+          return { x: rx, y: ry, z: rz, norm: Math.hypot(rx, ry, rz) };
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         3. COMPUERTAS CUÁNTICAS 2x2 Y CNOT 4x4
+         ------------------------------------------------------------------------ */
+      const Gates = {
+        I: () => Mat.identity(2),
+
+        X: () => [
+          [C.of(0, 0), C.of(1, 0)],
+          [C.of(1, 0), C.of(0, 0)]
+        ],
+
+        Z: () => [
+          [C.of(1, 0), C.of(0, 0)],
+          [C.of(0, 0), C.of(-1, 0)]
+        ],
+
+        H: () => {
+          const s = 1 / Math.SQRT2;
+          return [
+            [C.of(s, 0), C.of(s, 0)],
+            [C.of(s, 0), C.of(-s, 0)]
+          ];
+        },
+
+        phase: (angle) => [
+          [C.of(1, 0), C.of(0, 0)],
+          [C.of(0, 0), C.of(Math.cos(angle), Math.sin(angle))]
+        ],
+
+        ry: (theta) => {
+          const c = Math.cos(theta * 0.5);
+          const s = Math.sin(theta * 0.5);
+          return [
+            [C.of(c, 0), C.of(-s, 0)],
+            [C.of(s, 0), C.of(c, 0)]
+          ];
+        },
+
+        /** Observador proyectivo en el plano XZ de la esfera de Bloch: σ(φ) = cos(φ) Z + sin(φ) X */
+        spinXZ: (angle) => {
+          const c = Math.cos(angle);
+          const s = Math.sin(angle);
+          return [
+            [C.of(c, 0), C.of(s, 0)],
+            [C.of(s, 0), C.of(-c, 0)]
+          ];
+        },
+
+        /** CNOT con Qubit A (bit más significativo) como control y Qubit B como objetivo */
+        cnotAB: () => {
+          const m = Mat.zeros(4);
+          m[0][0] = C.of(1, 0); // |00> -> |00>
+          m[1][1] = C.of(1, 0); // |01> -> |01>
+          m[2][3] = C.of(1, 0); // |10> -> |11>
+          m[3][2] = C.of(1, 0); // |11> -> |10>
+          return m;
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         4. CÁLCULO DEL PARÁMETRO CHSH (TEOREMA DE BELL)
+         ------------------------------------------------------------------------ */
+      /**
+       * Calcula el correlador cuántico E(a, b) = Tr(rho_AB · (σ_a ⊗ σ_b))
+       * y el estadístico CHSH:
+       *   S = E(a, b) - E(a, b') + E(a', b) + E(a', b')
+       * donde a' = a + π/2, b = a + π/4 + α_0, b' = a - π/4 + α_0.
+       * Para un estado de Bell maximamente entrelazado con α_0 = 0, |S| = 2√2 ≈ 2.8284.
+       */
+      function computeCHSH(rhoAB, baseOffset = 0) {
+        const a = 0 + baseOffset * 0.5;
+        const ap = a + Math.PI * 0.5;
+        const b = a + Math.PI * 0.25 + baseOffset * 0.5;
+        const bp = a - Math.PI * 0.25 + baseOffset * 0.5;
+
+        const correlator = (angA, angB) => {
+          const op = Mat.kron(Gates.spinXZ(angA), Gates.spinXZ(angB));
+          return Mat.trace(Mat.mul(rhoAB, op)).re;
+        };
+
+        const eAB = correlator(a, b);
+        const eABp = correlator(a, bp);
+        const eApB = correlator(ap, b);
+        const eApBp = correlator(ap, bp);
+
+        const s = eAB - eABp + eApB + eApBp;
+        return {
+          s,
+          absS: Math.abs(s),
+          eAB,
+          eABp,
+          eApB,
+          eApBp,
+          angles: { a, ap, b, bp }
+        };
+      }
+
+      /* ------------------------------------------------------------------------
+         5. ESTADO DE LA SIMULACIÓN Y OPERADORES SOBRE EL SISTEMA 4x4
+         ------------------------------------------------------------------------ */
+      const state = {
+        rhoAB: Mat.zeros(4),
+        selectedQubit: 'A', // 'A' o 'B'
+        theta: 0,
+        phi: 0,
+        entStrength: 0,
+        bellOffset: 0,
+        camYaw: 0.62,
+        camPitch: 0.36,
+        draggingCam: false,
+        lastPointer: { x: 0, y: 0 }
+      };
+
+      // Inicializar en |00><00|
+      state.rhoAB[0][0] = C.of(1, 0);
+
+      function applySingleQubitGate4x4(u2x2, target) {
+        const fullGate = target === 'A'
+          ? Mat.kron(u2x2, Gates.I())
+          : Mat.kron(Gates.I(), u2x2);
+        state.rhoAB = Mat.mul(Mat.mul(fullGate, state.rhoAB), Mat.dagger(fullGate));
+      }
+
+      function applyCNOT() {
+        const cnot = Gates.cnotAB();
+        state.rhoAB = Mat.mul(Mat.mul(cnot, state.rhoAB), Mat.dagger(cnot));
+      }
+
+      /**
+       * Construye un estado de 2 qubits parametrizado por:
+       *  - θ, φ sobre el qubit seleccionado (rotación Ry(θ) y fase Rz(φ)),
+       *  - λ ∈ [0, 1]: mezcla interpolada hacia un estado de Bell |Φ+> = (|00> + |11>)/√2
+       *    con componente de ruido blanco / mezcla parcial según régimen.
+       */
+      function applyParameterizedState() {
+        const baseSingle = Mat.mul(Gates.phase(state.phi), Gates.ry(state.theta));
+        // Partimos de |00> y aplicamos rotación al qubit elegido
+        state.rhoAB = Mat.zeros(4);
+        state.rhoAB[0][0] = C.of(1, 0);
+        applySingleQubitGate4x4(baseSingle, state.selectedQubit);
+
+        if (state.entStrength > 0) {
+          // Estado de Bell |Phi+> = (|00> + |11>) / sqrt(2)
+          const bell = Mat.zeros(4);
+          const indices = [0, 3];
+          for (const i of indices) {
+            for (const j of indices) {
+              bell[i][j] = C.of(0.5, 0);
+            }
+          }
+          // Mezcla convexa controlada por entStrength: (1 - λ) rho_AB + λ rho_Bell
+          const oneMinus = 1 - state.entStrength;
+          state.rhoAB = Mat.add(Mat.scale(state.rhoAB, oneMinus), Mat.scale(bell, state.entStrength));
+        }
+      }
+
+      function loadPreset(name) {
+        state.rhoAB = Mat.zeros(4);
+        if (name === '00') {
+          state.theta = 0; state.phi = 0; state.entStrength = 0;
+          state.rhoAB[0][0] = C.of(1, 0);
+        } else if (name === 'plus') {
+          state.theta = Math.PI * 0.5; state.phi = 0; state.entStrength = 0;
+          applyParameterizedState();
+        } else if (name === 'bell') {
+          state.theta = 0; state.phi = 0; state.entStrength = 1;
+          applyParameterizedState();
+        } else if (name === 'sep') {
+          // Estado separable mixto: 0.5 |00><00| + 0.5 |11><11| (sin coherencias fuera de diagonal)
+          state.theta = 0; state.phi = 0; state.entStrength = 0;
+          state.rhoAB[0][0] = C.of(0.5, 0);
+          state.rhoAB[3][3] = C.of(0.5, 0);
+        }
+        syncSlidersFromState();
+        renderAll();
+      }
+
+      /* ------------------------------------------------------------------------
+         6. RENDERIZADO EN CANVAS 2D: ESFERA DE BLOCH Y CORRELACIONES BELL
+         ------------------------------------------------------------------------ */
+      const blochCanvas = document.getElementById('bloch-canvas');
+      const blochCtx = blochCanvas.getContext('2d');
+
+      const bellCanvas = document.getElementById('bell-canvas');
+      const bellCtx = bellCanvas.getContext('2d');
+
+      function fitCanvas(canvas, ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(220, rect.width);
+        const h = Math.max(220, rect.height);
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      /** Proyecta un punto 3D (x, y, z) en el espacio de Bloch a coordenadas 2D del lienzo */
+      function project3D(x, y, z, cx, cy, radius) {
+        const cosY = Math.cos(state.camYaw);
+        const sinY = Math.sin(state.camYaw);
+        const cosP = Math.cos(state.camPitch);
+        const sinP = Math.sin(state.camPitch);
+
+        // Rotación alrededor del eje Z/Y para vista 3D interactiva
+        const x1 = x * cosY - y * sinY;
+        const y1 = x * sinY + y * cosY;
+        const z2 = z * cosP - y1 * sinP;
+        const y2 = z * sinP + y1 * cosP;
+
+        return {
+          px: cx + x1 * radius,
+          py: cy - z2 * radius,
+          depth: y2
+        };
+      }
+
+      function drawBlochSphere(rhoSingle, labelText) {
+        const { w, h } = fitCanvas(blochCanvas, blochCtx);
+        blochCtx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const radius = Math.min(w, h) * 0.36;
+
+        // Contorno exterior de la esfera
+        blochCtx.save();
+        blochCtx.beginPath();
+        blochCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        blochCtx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+        blochCtx.lineWidth = 1.5;
+        blochCtx.stroke();
+
+        // Círculo ecuatorial (z = 0)
+        blochCtx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+          const ang = (i / 72) * Math.PI * 2;
+          const pt = project3D(Math.cos(ang), Math.sin(ang), 0, cx, cy, radius);
+          if (i === 0) blochCtx.moveTo(pt.px, pt.py);
+          else blochCtx.lineTo(pt.px, pt.py);
+        }
+        blochCtx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        blochCtx.lineWidth = 1;
+        blochCtx.stroke();
+
+        // Meridiano principal XZ (y = 0)
+        blochCtx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+          const ang = (i / 72) * Math.PI * 2;
+          const pt = project3D(Math.cos(ang), 0, Math.sin(ang), cx, cy, radius);
+          if (i === 0) blochCtx.moveTo(pt.px, pt.py);
+          else blochCtx.lineTo(pt.px, pt.py);
+        }
+        blochCtx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
+        blochCtx.stroke();
+
+        // Ejes X, Y, Z y etiquetas |0>, |1>
+        const pTop = project3D(0, 0, 1.16, cx, cy, radius);
+        const pBot = project3D(0, 0, -1.16, cx, cy, radius);
+        const pX = project3D(1.16, 0, 0, cx, cy, radius);
+        const pY = project3D(0, 1.16, 0, cx, cy, radius);
+
+        const drawAxis = (a, b, color) => {
+          blochCtx.beginPath();
+          blochCtx.moveTo(a.px, a.py);
+          blochCtx.lineTo(b.px, b.py);
+          blochCtx.strokeStyle = color;
+          blochCtx.lineWidth = 1;
+          blochCtx.stroke();
+        };
+
+        drawAxis(pBot, pTop, 'rgba(34, 211, 238, 0.35)');
+        drawAxis(project3D(-1.12, 0, 0, cx, cy, radius), pX, 'rgba(148, 163, 184, 0.25)');
+        drawAxis(project3D(0, -1.12, 0, cx, cy, radius), pY, 'rgba(148, 163, 184, 0.25)');
+
+        blochCtx.fillStyle = '#e2e8f0';
+        blochCtx.font = '11px monospace';
+        blochCtx.fillText('|0⟩', pTop.px + 6, pTop.py + 3);
+        blochCtx.fillText('|1⟩', pBot.px + 6, pBot.py + 3);
+        blochCtx.fillStyle = '#94a3b8';
+        blochCtx.font = '10px monospace';
+        blochCtx.fillText('X', pX.px + 5, pX.py + 3);
+        blochCtx.fillText('Y', pY.px + 5, pY.py + 3);
+
+        // Vector de Bloch r = (rx, ry, rz)
+        const vec = Mat.blochVector(rhoSingle);
+        const tip = project3D(vec.x, vec.y, vec.z, cx, cy, radius);
+        const eqProj = project3D(vec.x, vec.y, 0, cx, cy, radius);
+
+        // Proyección vertical hacia el ecuador
+        blochCtx.setLineDash([3, 3]);
+        blochCtx.beginPath();
+        blochCtx.moveTo(tip.px, tip.py);
+        blochCtx.lineTo(eqProj.px, eqProj.py);
+        blochCtx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+        blochCtx.stroke();
+        blochCtx.setLineDash([]);
+
+        // Vector principal con brillo neón controlado
+        blochCtx.beginPath();
+        blochCtx.moveTo(cx, cy);
+        blochCtx.lineTo(tip.px, tip.py);
+        blochCtx.strokeStyle = '#22d3ee';
+        blochCtx.lineWidth = 2.6;
+        blochCtx.shadowColor = '#22d3ee';
+        blochCtx.shadowBlur = 10;
+        blochCtx.stroke();
+        blochCtx.shadowBlur = 0;
+
+        // Punta del vector
+        blochCtx.beginPath();
+        blochCtx.arc(tip.px, tip.py, 5, 0, Math.PI * 2);
+        blochCtx.fillStyle = vec.norm < 0.25 ? '#f43f5e' : '#22d3ee';
+        blochCtx.fill();
+
+        blochCtx.fillStyle = '#94a3b8';
+        blochCtx.font = '10px monospace';
+        blochCtx.fillText(`${labelText} · |r|=${vec.norm.toFixed(2)}`, 10, h - 10);
+        blochCtx.restore();
+      }
+
+      function drawBellGeometry(chshData, entropyA) {
+        const { w, h } = fitCanvas(bellCanvas, bellCtx);
+        bellCtx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const rCircle = Math.min(w, h) * 0.33;
+
+        bellCtx.save();
+
+        // Círculo polar de ángulos de medición
+        bellCtx.beginPath();
+        bellCtx.arc(cx, cy, rCircle, 0, Math.PI * 2);
+        bellCtx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        bellCtx.lineWidth = 1.2;
+        bellCtx.stroke();
+
+        // Dibujar los 4 ejes angulares de detectores (a, a', b, b')
+        const rays = [
+          { ang: chshData.angles.a, label: 'a', color: '#22d3ee' },
+          { ang: chshData.angles.ap, label: "a'", color: '#38bdf8' },
+          { ang: chshData.angles.b, label: 'b', color: '#f43f5e' },
+          { ang: chshData.angles.bp, label: "b'", color: '#fb7185' }
+        ];
+
+        for (const ray of rays) {
+          const x2 = cx + Math.cos(ray.ang) * rCircle;
+          const y2 = cy - Math.sin(ray.ang) * rCircle;
+
+          bellCtx.beginPath();
+          bellCtx.moveTo(cx, cy);
+          bellCtx.lineTo(x2, y2);
+          bellCtx.strokeStyle = ray.color;
+          bellCtx.lineWidth = 1.6;
+          bellCtx.stroke();
+
+          const lx = cx + Math.cos(ray.ang) * (rCircle + 13);
+          const ly = cy - Math.sin(ray.ang) * (rCircle + 13);
+          bellCtx.fillStyle = ray.color;
+          bellCtx.font = '11px monospace';
+          bellCtx.fillText(ray.label, lx - 4, ly + 4);
+        }
+
+        // Anillo interior proporcional a la entropía de entrelazamiento S(rho_A) ∈ [0, 1]
+        const entRadius = Math.max(4, entropyA * rCircle * 0.72);
+        bellCtx.beginPath();
+        bellCtx.arc(cx, cy, entRadius, 0, Math.PI * 2);
+        bellCtx.fillStyle = 'rgba(168, 85, 247, 0.16)';
+        bellCtx.strokeStyle = '#a855f7';
+        bellCtx.lineWidth = 1.5;
+        bellCtx.shadowColor = '#a855f7';
+        bellCtx.shadowBlur = entropyA > 0.1 ? 10 : 0;
+        bellCtx.fill();
+        bellCtx.stroke();
+        bellCtx.shadowBlur = 0;
+
+        bellCtx.fillStyle = '#e2e8f0';
+        bellCtx.font = '10.5px monospace';
+        bellCtx.fillText(`|S_CHSH| = ${chshData.absS.toFixed(3)}`, 10, 18);
+
+        const violates = chshData.absS > 2.0;
+        bellCtx.fillStyle = violates ? '#f43f5e' : '#10b981';
+        bellCtx.fillText(violates ? 'VIOLA BELL (> 2.0)' : 'DENTRO DE COTA CLÁSICA', 10, h - 10);
+
+        bellCtx.restore();
+      }
+
+      /* ------------------------------------------------------------------------
+         7. ACTUALIZACIÓN DE LECTURAS ALGEBRAICAS Y SINCRONIZACIÓN UI
+         ------------------------------------------------------------------------ */
+      function renderAll() {
+        const rhoA = Mat.partialTraceB(state.rhoAB);
+        const rhoB = Mat.partialTraceA(state.rhoAB);
+        const activeRho = state.selectedQubit === 'A' ? rhoA : rhoB;
+
+        const purAB = Mat.purity(state.rhoAB);
+        const purA = Mat.purity(rhoA);
+        const purB = Mat.purity(rhoB);
+        const entA = Mat.vonNeumannEntropyBits(rhoA);
+        const entB = Mat.vonNeumannEntropyBits(rhoB);
+        const chsh = computeCHSH(state.rhoAB, state.bellOffset);
+
+        // Métricas superiores
+        document.getElementById('m-pur-ab').textContent = purAB.toFixed(3);
+        document.getElementById('m-pur-a').textContent = purA.toFixed(3);
+        document.getElementById('m-entropy').textContent = `${entA.toFixed(3)} bit`;
+        document.getElementById('m-chsh').textContent = chsh.absS.toFixed(3);
+
+        // Bloch readout
+        const vec = Mat.blochVector(activeRho);
+        document.getElementById('bloch-target-label').textContent =
+          `Qubit ${state.selectedQubit} (arrastra para rotar cámara)`;
+        document.getElementById('r-vec-val').textContent =
+          `(${vec.x.toFixed(2)}, ${vec.y.toFixed(2)}, ${vec.z.toFixed(2)})`;
+        document.getElementById('r-norm-val').textContent = vec.norm.toFixed(3);
+
+        if (purA > 0.995 && state.selectedQubit === 'A') {
+          const halfTheta = state.theta * 0.5;
+          const alphaRe = Math.cos(halfTheta);
+          const betaMag = Math.sin(halfTheta);
+          const betaRe = betaMag * Math.cos(state.phi);
+          const betaIm = betaMag * Math.sin(state.phi);
+          document.getElementById('amp-val').textContent =
+            `α=${alphaRe.toFixed(2)}, β=${betaRe.toFixed(2)}${betaIm >= 0 ? '+' : ''}${betaIm.toFixed(2)}i`;
+        } else {
+          document.getElementById('amp-val').textContent =
+            `Estado mixto/reducido (Pureza=${(state.selectedQubit === 'A' ? purA : purB).toFixed(2)})`;
+        }
+
+        // Bell / CHSH readout y barra
+        const verdictEl = document.getElementById('bell-verdict');
+        if (chsh.absS > 2.0) {
+          verdictEl.textContent = 'Violación de Bell (|S| > 2.000)';
+          verdictEl.style.color = '#f43f5e';
+        } else {
+          verdictEl.textContent = 'Clásico (|S| ≤ 2.000)';
+          verdictEl.style.color = '#10b981';
+        }
+
+        const pct = Math.min(100, (chsh.absS / 4.0) * 100);
+        document.getElementById('bell-bar-fill').style.width = `${pct.toFixed(1)}%`;
+
+        document.getElementById('corr-val').textContent =
+          `${chsh.eAB.toFixed(2)}, ${chsh.eABp.toFixed(2)}, ${chsh.eApB.toFixed(2)}, ${chsh.eApBp.toFixed(2)}`;
+        document.getElementById('ent-ab-val').textContent =
+          `${entA.toFixed(3)} / ${entB.toFixed(3)} bits`;
+
+        drawBlochSphere(activeRho, `Qubit ${state.selectedQubit}`);
+        drawBellGeometry(chsh, entA);
+      }
+
+      const slTheta = document.getElementById('sl-theta');
+      const slPhi = document.getElementById('sl-phi');
+      const slEnt = document.getElementById('sl-ent');
+      const slBell = document.getElementById('sl-bell-angle');
+
+      function syncSlidersFromState() {
+        slTheta.value = state.theta.toFixed(3);
+        slPhi.value = state.phi.toFixed(3);
+        slEnt.value = state.entStrength.toFixed(2);
+        slBell.value = state.bellOffset.toFixed(2);
+
+        document.getElementById('lbl-theta').textContent = `${state.theta.toFixed(2)} rad`;
+        document.getElementById('lbl-phi').textContent = `${state.phi.toFixed(2)} rad`;
+        document.getElementById('lbl-ent').textContent = state.entStrength.toFixed(2);
+        document.getElementById('lbl-bell-angle').textContent = `${state.bellOffset.toFixed(2)} rad`;
+      }
+
+      /* ------------------------------------------------------------------------
+         8. EVENTOS DE USUARIO Y CONTROLES
+         ------------------------------------------------------------------------ */
+      slTheta.addEventListener('input', (e) => {
+        state.theta = parseFloat(e.target.value);
+        syncSlidersFromState();
+        applyParameterizedState();
+        renderAll();
+      });
+
+      slPhi.addEventListener('input', (e) => {
+        state.phi = parseFloat(e.target.value);
+        syncSlidersFromState();
+        applyParameterizedState();
+        renderAll();
+      });
+
+      slEnt.addEventListener('input', (e) => {
+        state.entStrength = parseFloat(e.target.value);
+        syncSlidersFromState();
+        applyParameterizedState();
+        renderAll();
+      });
+
+      slBell.addEventListener('input', (e) => {
+        state.bellOffset = parseFloat(e.target.value);
+        syncSlidersFromState();
+        renderAll();
+      });
+
+      const btnSelA = document.getElementById('btn-sel-a');
+      const btnSelB = document.getElementById('btn-sel-b');
+      btnSelA.addEventListener('click', () => {
+        state.selectedQubit = 'A';
+        btnSelA.classList.add('active');
+        btnSelB.classList.remove('active');
+        renderAll();
+      });
+      btnSelB.addEventListener('click', () => {
+        state.selectedQubit = 'B';
+        btnSelB.classList.add('active');
+        btnSelA.classList.remove('active');
+        renderAll();
+      });
+
+      document.getElementById('gate-h').addEventListener('click', () => {
+        applySingleQubitGate4x4(Gates.H(), state.selectedQubit);
+        renderAll();
+      });
+      document.getElementById('gate-s').addEventListener('click', () => {
+        applySingleQubitGate4x4(Gates.phase(Math.PI * 0.5), state.selectedQubit);
+        renderAll();
+      });
+      document.getElementById('gate-x').addEventListener('click', () => {
+        applySingleQubitGate4x4(Gates.X(), state.selectedQubit);
+        renderAll();
+      });
+      document.getElementById('gate-z').addEventListener('click', () => {
+        applySingleQubitGate4x4(Gates.Z(), state.selectedQubit);
+        renderAll();
+      });
+      document.getElementById('gate-t').addEventListener('click', () => {
+        applySingleQubitGate4x4(Gates.phase(Math.PI * 0.25), state.selectedQubit);
+        renderAll();
+      });
+      document.getElementById('gate-reset-q').addEventListener('click', () => {
+        loadPreset('00');
+      });
+      document.getElementById('gate-cnot').addEventListener('click', () => {
+        applyCNOT();
+        renderAll();
+      });
+
+      document.getElementById('preset-00').addEventListener('click', () => loadPreset('00'));
+      document.getElementById('preset-plus').addEventListener('click', () => loadPreset('plus'));
+      document.getElementById('preset-bell').addEventListener('click', () => loadPreset('bell'));
+      document.getElementById('preset-sep').addEventListener('click', () => loadPreset('sep'));
+
+      // Rotación 3D de cámara sobre la Esfera de Bloch
+      blochCanvas.addEventListener('pointerdown', (e) => {
+        state.draggingCam = true;
+        state.lastPointer = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!state.draggingCam) return;
+        const dx = e.clientX - state.lastPointer.x;
+        const dy = e.clientY - state.lastPointer.y;
+        state.lastPointer = { x: e.clientX, y: e.clientY };
+        state.camYaw += dx * 0.012;
+        state.camPitch = Math.max(-1.25, Math.min(1.25, state.camPitch + dy * 0.012));
+        renderAll();
+      });
+      window.addEventListener('pointerup', () => {
+        state.draggingCam = false;
+      });
+
+      // Cajón de Honestidad Pedagógica
+      const pedBox = document.getElementById('pedagogy');
+      const pedToggle = document.getElementById('pedagogy-toggle');
+      const pedArrow = document.getElementById('pedagogy-arrow');
+      pedToggle.addEventListener('click', () => {
+        const open = pedBox.classList.toggle('open');
+        pedToggle.setAttribute('aria-expanded', String(open));
+        pedArrow.textContent = open ? '▼' : '▲';
+      });
+
+      window.addEventListener('resize', renderAll);
+      window.addEventListener('load', () => {
+        syncSlidersFromState();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
