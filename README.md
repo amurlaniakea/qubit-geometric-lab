@@ -16,3 +16,7 @@ Simulación numérica didáctica en JS puro para estados puros y mixtos de hasta
 ## Licencia
 
 Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 o posterior (AGPL-3.0-or-later)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 o posterior (AGPL-3.0-or-later)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
